@@ -26,12 +26,13 @@ export function drawAtlas(ctx, st) {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x, e = st.world.elev[i], k = st.world.kind[i];
     if (e < -0.4 && k !== 6) continue;
-    ctx.fillStyle = k === 6 ? (e < st.tide ? '#ff5a4d' : '#ffd76a') : e < st.tide ? '#2b9ec4' : k === 1 ? '#eed9a4' : k === 4 ? '#93a5b3' : '#69b45e';
-    if (k === 6) ctx.fillRect(sx(x)+2, sy(y)+2, mw / W - 3, mh / H - 3); else ctx.fillRect(sx(x), sy(y), mw / W + 1, mh / H + 1);
+    if (k === 6) continue;
+    ctx.fillStyle = e < st.tide ? '#2b9ec4' : k === 1 ? '#eed9a4' : k === 4 ? '#93a5b3' : '#69b45e';
+    ctx.fillRect(sx(x), sy(y), mw / W + 1, mh / H + 1);
   }
   for (const [a, b] of CAUSEWAYS) {
-    ctx.strokeStyle = 'rgba(255,215,106,.85)'; ctx.lineWidth = 2.6;
-    ctx.beginPath(); ctx.moveTo(sx(ISLANDS[a].x), sy(ISLANDS[a].y)); ctx.lineTo(sx(ISLANDS[b].x), sy(ISLANDS[b].y)); ctx.stroke();
+    ctx.strokeStyle = st.tide > 0.25 ? '#ff5a4d' : '#ffd76a'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.setLineDash(st.tide > 0.25 ? [10, 7] : []);
+    ctx.beginPath(); ctx.moveTo(sx(ISLANDS[a].x), sy(ISLANDS[a].y)); ctx.lineTo(sx(ISLANDS[b].x), sy(ISLANDS[b].y)); ctx.stroke(); ctx.setLineDash([]);
   }
   ISLANDS.forEach((isl, i) => {
     ctx.fillStyle = '#ffd76a'; ctx.beginPath(); ctx.arc(sx(isl.x), sy(isl.y - 2), 5, 0, Math.PI * 2); ctx.fill();
@@ -88,13 +89,13 @@ export function drawLedger(ctx, st) {
       ctx.fillStyle = i % 2 ? 'rgba(255,255,255,.05)' : 'rgba(255,255,255,.10)';
       roundRect(ctx, x + 10, y - 20, 276, 29, 7); ctx.fill();
       ctx.fillStyle = '#e8f4fa'; ctx.font = '14.5px Georgia, serif';
-      ctx.fillText(fit(ctx, `${i + 1}. ${item}`, 228), x + 17, y);
+      ctx.fillText(fit(ctx, `${i + 1}. ${item}`, 262), x + 17, y);
     });
     // Little painted icons at the foot of each column.
-    if (ci === 0) S.drawPerson(ctx, x + 248, 556, 0.8, 2, st.t, true);
-    if (ci === 1) S.drawPerson(ctx, x + 248, 556, 0.8, 4, st.t, false);
-    if (ci === 2) { S.drawCart(ctx, x + 90, 548, 0.72, st.t, true); S.drawBoat(ctx, x + 215, 540, 0.55, st.t); }
-    if (ci === 3) { ctx.fillStyle = '#ffd76a'; ctx.font = '34px Georgia, serif'; ctx.fillText('★ ★ ★', x + 60, 552); }
+    if (ci === 0) S.drawPerson(ctx, x + 262, 142, 0.42, 2, st.t, true);
+    if (ci === 1) S.drawPerson(ctx, x + 262, 142, 0.42, 4, st.t, false);
+    if (ci === 2) S.drawBoat(ctx, x + 255, 140, 0.34, st.t);
+    if (ci === 3) { ctx.fillStyle = '#ffd76a'; ctx.font = '26px Georgia, serif'; ctx.fillText('★', x + 252, 140); }
   });
   panel(ctx, 24, 588, 1232, 104, 0.92);
   ctx.textAlign = 'left'; ctx.fillStyle = '#ffd76a'; ctx.font = 'bold 19px Georgia, serif';
@@ -117,26 +118,26 @@ function fit(ctx, text, maxW) {
 export function drawEnd(ctx, st) {
   // Win scene: festival harbour at dusk, the real world behind the panel.
   drawScene(ctx, { ...st, dusk: 1, route: null });
-  panel(ctx, 300, 64, 680, 268, 0.95);
+  panel(ctx, 340, 44, 600, 228, 0.95);
   ctx.textAlign = 'center';
   ctx.fillStyle = '#ffd76a'; ctx.font = 'bold 46px Georgia, serif';
-  ctx.fillText(st.won ? '🏆 ALL 8 SEEDS DELIVERED' : '🌊 STRANDED BY THE TIDE', 640, 128);
+  ctx.fillText(st.won ? '🏆 ALL 8 SEEDS DELIVERED' : '🌊 STRANDED BY THE TIDE', 640, 108);
   ctx.fillStyle = '#ffffff'; ctx.font = 'bold 21px Georgia, serif'; ctx.textAlign = 'left';
   wrap(ctx, st.won
     ? 'The festival bells ring from every tide gate — you crossed roads that were seas an hour ago.'
-    : 'The flood took the causeway and the hull gave out. The atlas keeps your route for the next courier.', 360, 162, 560, 27);
+    : 'The flood took the causeway and the hull gave out. The atlas keeps your route for the next courier.', 380, 140, 520, 27);
   ctx.fillStyle = '#bfe6f2'; ctx.font = '18px Georgia, serif';
-  ctx.textAlign = 'center'; ctx.fillText(`Score ${st.score} pts · ${st.delivered}/8 deliveries · ${st.relics} relics · Day ${st.day}`, 640, 252);
+  ctx.textAlign = 'center'; ctx.fillText(`Score ${st.score} pts · ${st.delivered}/8 deliveries · ${st.relics} relics · Day ${st.day}`, 640, 216);
   ctx.fillStyle = '#9dff70'; ctx.font = 'bold 18px Georgia, serif';
-  ctx.fillText('ENTER — sail the atlas again (new tide, new roads)', 640, 290);
+  ctx.fillText('ENTER — sail the atlas again (new tide, new roads)', 640, 248);
   // The other ending, shown as a stamped ledger card so both fates read.
-  panel(ctx, 872, 430, 384, 196, 0.95);
+  panel(ctx, 896, 470, 360, 176, 0.95);
   ctx.textAlign = 'left'; ctx.fillStyle = st.won ? '#ff5a4d' : '#ffd76a'; ctx.font = 'bold 21px Georgia, serif';
-  ctx.fillText(st.won ? 'THE OTHER FATE — LOSS' : 'THE OTHER FATE — WIN', 896, 468);
+  ctx.fillText(st.won ? 'THE OTHER FATE — LOSS' : 'THE OTHER FATE — WIN', 920, 508);
   ctx.fillStyle = '#e8f4fa'; ctx.font = '16px Georgia, serif';
   wrap(ctx, st.won
     ? 'Race a drowned causeway with a cracked hull and the sea keeps the cart: stranded, seeds lost, day over.'
-    : 'Deliver all 8 tide-seeds before the storm and every gate bell rings your name at the festival.', 896, 496, 338, 22);
+    : 'Deliver all 8 tide-seeds before the storm and every gate bell rings your name at the festival.', 920, 536, 314, 22);
   ctx.fillStyle = '#ffd76a'; ctx.font = 'bold 15.5px Georgia, serif';
-  ctx.fillText('Hull 0% = loss · 8/8 seeds = win', 896, 600);
+  ctx.fillText('Hull 0% = loss · 8/8 seeds = win', 920, 626);
 }

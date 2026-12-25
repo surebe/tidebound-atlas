@@ -6,12 +6,12 @@ import { DECISIONS, BREADTH } from './data.js';
 import { panel, roundRect } from './render.js';
 
 export function drawBanner(ctx, st) {
-  panel(ctx, 250, 12, 780, 66);
+  panel(ctx, 390, 10, 500, 58);
   ctx.textAlign = 'center'; ctx.fillStyle = '#ffd76a';
-  ctx.font = 'bold 34px Georgia, serif';
-  ctx.fillText('TIDEBOUND ATLAS', 640, 48);
+  ctx.font = 'bold 30px Georgia, serif';
+  ctx.fillText('TIDEBOUND ATLAS', 640, 42);
   ctx.fillStyle = '#bfe6f2'; ctx.font = 'bold 17px Georgia, serif';
-  ctx.fillText('Every Tide Redraws the Roads', 640, 71);
+  ctx.fillText('Every Tide Redraws the Roads', 640, 63);
 }
 export function drawTideGauge(ctx, st) {
   panel(ctx, 14, 12, 222, 104);
@@ -32,19 +32,19 @@ export function drawTideGauge(ctx, st) {
   ctx.fillText(`Day ${st.day} · ${st.clock} · ${st.weather}`, 28, 110);
 }
 export function drawQuestCard(ctx, st) {
-  panel(ctx, 14, 118, 318, 148);
+  panel(ctx, 14, 118, 292, 128);
   ctx.textAlign = 'left';
   ctx.fillStyle = '#ffd76a'; ctx.font = 'bold 16px Georgia, serif';
   ctx.fillText(`TASK ${st.delivered + 1} OF 8 · ${st.score} PTS`, 28, 144);
   ctx.fillStyle = '#ffffff'; ctx.font = 'bold 19px Georgia, serif';
-  wrap(ctx, st.quest.title, 28, 170, 292, 23);
+  wrap(ctx, st.quest.title, 28, 168, 266, 22);
   ctx.fillStyle = '#bfe6f2'; ctx.font = '15px Georgia, serif';
-  ctx.fillText(st.cargo > 0 ? `Carrying ${st.cargo} tide-seeds → ${st.quest.to}` : `Collect the tide-seeds at ${st.quest.from}`, 28, 226);
+  ctx.fillText(st.cargo > 0 ? `Carrying ${st.cargo} tide-seeds → ${st.quest.to}` : `Collect the tide-seeds at ${st.quest.from}`, 28, 214);
   ctx.fillStyle = st.hull < 35 ? '#ff5a4d' : '#9dff70'; ctx.font = 'bold 15px Georgia, serif';
-  ctx.fillText(`Hull ${Math.round(st.hull)}% · Seeds ${st.delivered}/8 · Relics ${st.relics}`, 28, 250);
+  ctx.fillText(`Hull ${Math.round(st.hull)}% · Seeds ${st.delivered}/8 · Relics ${st.relics}`, 28, 236);
 }
 export function drawMinimap(ctx, st) {
-  const mx = 1012, my = 12, mw = 254, mh = 196;
+  const mx = 1046, my = 10, mw = 220, mh = 164;
   panel(ctx, mx, my, mw, mh);
   ctx.fillStyle = '#ffd76a'; ctx.font = 'bold 15px Georgia, serif'; ctx.textAlign = 'left';
   ctx.fillText('ATLAS MAP · route redrawn', mx + 12, my + 24);
@@ -74,29 +74,35 @@ export function drawMinimap(ctx, st) {
   ctx.fillText('gold road dry · red road drowned', mx + 12, my + mh - 10);
 }
 export function drawDecision(ctx, st) {
-  const x = 612, y = 452, w = 654, h = 196;
-  panel(ctx, x, y, w, h, 0.94);
-  ctx.textAlign = 'left'; ctx.fillStyle = '#ff5a4d'; ctx.font = 'bold 27px Georgia, serif';
-  ctx.fillText('🌊 THE TIDE TURNED — THE ROAD IS A SEA', x + 20, y + 40);
-  ctx.fillStyle = '#bfe6f2'; ctx.font = '16px Georgia, serif';
-  ctx.fillText('Your causeway just drowned. Choose how the crossing goes (keys 7 · 8 · 9 or click):', x + 20, y + 66);
+  const x = 14, y = 548, w = 1252, h = 158;
+  panel(ctx, x, y, w, h, 0.96);
+  ctx.textAlign = 'left'; ctx.fillStyle = '#ff5a4d'; ctx.font = 'bold 25px Georgia, serif';
+  ctx.fillText('🌊 THE TIDE TURNED', x + 22, y + 40);
+  ctx.fillStyle = '#ffd76a'; ctx.font = 'bold 25px Georgia, serif';
+  ctx.fillText('THE ROAD IS A SEA', x + 22, y + 68);
+  ctx.fillStyle = '#bfe6f2'; ctx.font = 'bold 17px Georgia, serif';
+  ctx.fillText('Causeway drowned · hull 86% · choose:', x + 22, y + 94);
+  ctx.fillStyle = '#ffd76a'; ctx.font = 'bold 16px Georgia, serif';
+  ctx.fillText('5,184 worlds · 144 landmarks · 96 quests', x + 22, y + 118);
+  ctx.fillStyle = '#e8f4fa'; ctx.font = '15px Georgia, serif';
+  ctx.fillText('WASD · E deliver · V cart/skiff · M · L', x + 22, y + 142);
   DECISIONS.forEach((d, i) => {
-    const cx = x + 16 + i * 214, cy = y + 82, cw = 202, ch = 98;
+    const cx = x + 472 + i * 262, cy = y + 16, cw = 248, ch = 126;
     ctx.fillStyle = 'rgba(255,255,255,.09)'; roundRect(ctx, cx, cy, cw, ch, 12); ctx.fill();
-    ctx.strokeStyle = d.color; ctx.lineWidth = 3; roundRect(ctx, cx, cy, cw, ch, 12); ctx.stroke();
-    ctx.fillStyle = d.color; ctx.beginPath(); ctx.arc(cx + 26, cy + 28, 17, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#07303f'; ctx.font = 'bold 21px Georgia, serif'; ctx.textAlign = 'center';
-    ctx.fillText(d.key, cx + 26, cy + 36);
-    ctx.textAlign = 'left'; ctx.fillStyle = '#ffffff'; ctx.font = 'bold 16.5px Georgia, serif';
-    wrap(ctx, d.title, cx + 50, cy + 24, 146, 19);
-    ctx.fillStyle = '#d7eef7'; ctx.font = '13.5px Georgia, serif';
-    wrap(ctx, d.body, cx + 12, cy + 58, 180, 16);
-    ctx.fillStyle = d.color; ctx.font = 'bold 13.5px Georgia, serif';
-    ctx.fillText(d.effect, cx + 12, cy + 92);
+    ctx.strokeStyle = d.color; ctx.lineWidth = 3.5; roundRect(ctx, cx, cy, cw, ch, 12); ctx.stroke();
+    ctx.fillStyle = d.color; ctx.beginPath(); ctx.arc(cx + 30, cy + 32, 20, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#07303f'; ctx.font = 'bold 24px Georgia, serif'; ctx.textAlign = 'center';
+    ctx.fillText(d.key, cx + 30, cy + 41);
+    ctx.textAlign = 'left'; ctx.fillStyle = '#ffffff'; ctx.font = 'bold 19px Georgia, serif';
+    wrap(ctx, d.title, cx + 58, cy + 28, 172, 21);
+    ctx.fillStyle = '#d7eef7'; ctx.font = '14.5px Georgia, serif';
+    wrap(ctx, d.body, cx + 14, cy + 76, 212, 17);
+    ctx.fillStyle = d.color; ctx.font = 'bold 15px Georgia, serif';
+    ctx.fillText(d.effect, cx + 14, cy + 116);
   });
 }
 export function drawControls(ctx, st) {
-  panel(ctx, 14, 656, 700, 52, 0.82);
+  if (st.decision) return; panel(ctx, 14, 656, 700, 52, 0.82);
   ctx.textAlign = 'left'; ctx.fillStyle = '#e8f4fa'; ctx.font = 'bold 15.5px Georgia, serif';
   ctx.fillText('WASD / arrows move · click set route · E collect / deliver · V cart ⇄ skiff · T wait for tide', 28, 680);
   ctx.fillStyle = '#ffd76a';

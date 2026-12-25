@@ -149,12 +149,30 @@ export function drawScene(ctx, st) {
   const [psx, psy] = px(p.x, p.y, Math.max(at(world, p.x, p.y).elev, tide));
   drawables.push({ d: 9999, fn: () => {
     if (p.mode === 'boat') { S.drawBoat(ctx, psx, psy + Math.sin(t * 2) * 3, 1.05, t); S.drawPerson(ctx, psx - 6, psy - 26, 1.0, 0, t, false); }
-    else if (p.mode === 'cart') { S.drawCart(ctx, psx, psy, 1.28, t, st.cargo > 0); S.drawPerson(ctx, psx - 4, psy - 70, 1.18, 0, t, false); }
+    else if (p.mode === 'cart') { S.drawCart(ctx, psx, psy, 1.45, t, st.cargo > 0); S.drawPerson(ctx, psx - 4, psy - 80, 1.3, 0, t, false); }
     else S.drawPerson(ctx, psx, psy, 1.18, 0, t, p.moving);
     label(ctx, psx, psy - (p.mode === 'foot' ? 112 : 178), 'YOU · Mara the Courier', 15, '#ffd76a');
   }});
   drawables.sort((a, b) => a.d - b.d).forEach(d => d.fn());
   drawRoute();
+  if (st.decision) {
+    // The signature moment, in the scene itself: a wall of sea swallowing
+    // the causeway behind the cart, dry road ahead, both labelled big.
+    const [fx, fy] = px(p.x - 3.2, p.y + 3.2, tide);
+    const grad2 = ctx.createLinearGradient(fx - 260, fy - 190, fx + 180, fy + 130);
+    grad2.addColorStop(0, 'rgba(20,140,190,.10)'); grad2.addColorStop(0.55, 'rgba(20,150,205,.55)'); grad2.addColorStop(1, 'rgba(10,90,150,.78)');
+    ctx.fillStyle = grad2;
+    ctx.beginPath(); ctx.moveTo(fx - 430, fy + 210); ctx.lineTo(fx - 60, fy - 190);
+    for (let i = 0; i <= 10; i++) { const wx = fx - 60 + i * 34, wy = fy - 190 + i * 30 + Math.sin(t * 3 + i * 1.4) * 16; ctx.quadraticCurveTo(wx - 17, wy - 34, wx, wy); }
+    ctx.lineTo(fx + 430, fy + 230); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(fx - 60, fy - 190);
+    for (let i = 1; i <= 10; i++) { const wx = fx - 60 + i * 34, wy = fy - 190 + i * 30 + Math.sin(t * 3 + i * 1.4) * 16; ctx.quadraticCurveTo(wx - 17, wy - 34, wx, wy); }
+    ctx.stroke();
+    for (let i = 0; i < 26; i++) { const bx = fx - 300 + (i * 67) % 560, by = fy - 60 + (i * 41) % 240; ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.beginPath(); ctx.arc(bx, by, 3 + (i % 4), 0, Math.PI * 2); ctx.fill(); }
+    label(ctx, fx + 40, fy - 60, '🌊 SEA NOW', 20, '#7fe3ff');
+    label(ctx, psx + 330, psy - 190, 'DRY ROAD AHEAD →', 19, '#ffd76a');
+  }
   return { px };
 }
 

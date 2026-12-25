@@ -70,7 +70,7 @@ if (shot === 'tide') {
   // Cover: tide just turned, causeway drowning under the cart, decision card.
   st.t = 12.4; st.tidePhase = 0.015; st.player = { x: 20.5, y: 30.5, mode: 'cart', moving: false };
   st.cam = { x: 23.2, y: 28.4 }; st.decision = true; st.cargo = 3; refreshRoute();
-  st.toast = 'The road behind you is already a sea!';
+  st.toast = '';
 } else if (shot === 'atlas') { st.screen = 'atlas'; st.t = 8; st.tidePhase = 0.02; }
 else if (shot === 'ledger') { st.screen = 'ledger'; st.t = 8; }
 else if (shot === 'end') {
@@ -132,8 +132,8 @@ canvas.addEventListener('click', (e) => {
   ensureAudio();
   const r = canvas.getBoundingClientRect();
   const cx = (e.clientX - r.left) * 1280 / r.width, cy = (e.clientY - r.top) * 720 / r.height;
-  if (st.decision && cy > 534 && cy < 632) {
-    const i = Math.floor((cx - 628) / 214);
+  if (st.decision && cy > 564 && cy < 690 && cx > 486) {
+    const i = Math.floor((cx - 486) / 262);
     if (i >= 0 && i < 3) return chooseDecision(i);
   }
   if (st.screen !== 'play') return;
