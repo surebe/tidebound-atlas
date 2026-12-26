@@ -3,8 +3,8 @@
 // Signature mechanic: every tide physically drowns the causeway roads, so
 // the route you drove an hour ago becomes a sea you must sail — or race.
 
-import { buildWorld, at, tideLevel, ISLANDS, W, H } from './world.js';
-import { isleName, questName, personName, WEATHERS } from './data.js';
+import { buildWorld, at, tideLevel, ISLANDS, ADJACENT, W, H } from './world.js';
+import { isleName, personName, WEATHERS, RIVAL_NAMES } from './data.js';
 import { drawScene } from './render.js';
 import { drawBanner, drawTideGauge, drawQuestCard, drawMinimap, drawDecision, drawControls, drawToast } from './panels.js';
 import { drawAtlas, drawLedger, drawEnd } from './screens.js';
@@ -22,15 +22,23 @@ const st = {
   cam: { x: 20, y: 31 }, cargo: 0, delivered: 0, score: 0, hull: 100, relics: 0,
   quest: null, route: null, decision: false, toast: '', toastUntil: 0,
   sel: { isle: 4, tide: 4, weather: 3 }, won: false, dusk: 0,
-  npcs: [], animals: [], boats: [], keys: new Set(), waypoint: null, frozen: !!shot,
+  npcs: [], animals: [], boats: [], rivals: [], keys: new Set(), waypoint: null, frozen: !!shot,
 };
 
 function makeQuest(n) {
-  const from = ISLANDS[n % 12], to = ISLANDS[(n * 5 + 3) % 12];
+  const fi = n % 24, ti = (n * 7 + 5) % 24;
+  const from = ISLANDS[fi], to = ISLANDS[ti];
   return {
-    title: ['Carry the tide-seeds','Ferry the harbour mail','Deliver the storm glass','Escort the seed merchant'][n % 4] + ' to ' + isleName((n * 5 + 3) % 12), from: isleName(n % 12), to: isleName((n * 5 + 3) % 12),
+    title: ['Carry the tide-seeds','Ferry the harbour mail','Deliver the storm glass','Escort the seed merchant'][n % 4] + ' to ' + isleName(ti),
+    from: isleName(fi), to: isleName(ti), fi, ti,
     fx: from.x, fy: from.y - 2, tx: to.x, ty: to.y - 2,
   };
+}
+function heroQuest() {
+  // The cover task: storm glass from Nettle Steps across to Pilgrim Garden.
+  const from = ISLANDS[13], to = ISLANDS[15];
+  return { title: 'Deliver the storm glass to ' + isleName(15), from: isleName(13), to: isleName(15),
+           fi: 13, ti: 15, fx: from.x, fy: from.y - 2, tx: to.x, ty: to.y - 2 };
 }
 function routeTo(tx, ty) {
   // Sampled straight route; flooded causeway segments paint red in render.
@@ -44,38 +52,58 @@ function refreshRoute() {
 }
 function toast(msg) { st.toast = msg; st.toastUntil = st.t + 3.2; }
 function spawnActors() {
-  st.npcs = Array.from({ length: 14 }, (_, i) => {
-    const isl = ISLANDS[i % 12];
+  st.rivals = RIVAL_NAMES.map((name, i) => {
+    const from = [14, 8, 3, 17, 20, 6][i];
+    const to = ADJACENT[from][i % ADJACENT[from].length];
+    return { name, v: i, from, to, t: 0.25 + i * 0.11, speed: 0.028 + i * 0.003,
+             pts: [310, 285, 262, 248, 231, 219][i], deliveries: 2,
+             x: ISLANDS[from].x, y: ISLANDS[from].y };
+  });
+  for (const r of st.rivals) placeRival(r);
+  st.npcs = Array.from({ length: 18 }, (_, i) => {
+    const isl = ISLANDS[(i * 5) % 24];
     return { x: isl.x + Math.sin(i * 2.4) * 3, y: isl.y + Math.cos(i * 1.9) * 2.4, v: i, name: personName(i * 5).split(' the')[0], moving: i % 3 !== 0, a: i };
   });
-  st.animals = Array.from({ length: 10 }, (_, i) => {
-    const isl = ISLANDS[(i * 3 + 1) % 12];
+  st.animals = Array.from({ length: 12 }, (_, i) => {
+    const isl = ISLANDS[(i * 3 + 1) % 24];
     return { x: isl.x + Math.cos(i * 3.1) * 4.5, y: isl.y + Math.sin(i * 2.2) * 3.4, v: i };
   });
-  st.boats = Array.from({ length: 6 }, (_, i) => ({
-    x: 8 + i * 11, y: i % 2 ? 40 : 19, v: i, sail: ['#f7ecd4', '#ffd76a', '#bfe6f2'][i % 3],
+  st.boats = Array.from({ length: 8 }, (_, i) => ({
+    x: 6 + i * 10, y: i % 2 ? 41 : 16.5, v: i, sail: ['#f7ecd4', '#ffd76a', '#bfe6f2'][i % 3],
   }));
+}
+function placeRival(r) {
+  const A = ISLANDS[r.from], B = ISLANDS[r.to];
+  r.x = A.x + (B.x - A.x) * r.t; r.y = A.y + (B.y - A.y) * r.t;
 }
 function reset(seed = 7) {
   st.world = buildWorld(seed);
-  st.player = { x: 20.5, y: 30.5, mode: 'cart', moving: false };
-  st.cam = { x: 21, y: 30 }; st.cargo = 3; st.delivered = 2; st.score = 340;
+  st.player = { x: 27, y: 35.2, mode: 'cart', moving: false };
+  st.cam = { x: 28.5, y: 34 }; st.cargo = 3; st.delivered = 2; st.score = 340;
   st.hull = 86; st.relics = 2; st.day = 1; st.tidePhase = 0.90; st.decision = false;
-  st.quest = makeQuest(2); spawnActors(); refreshRoute();
+  st.quest = heroQuest(); spawnActors(); refreshRoute();
 }
 reset();
 
 // ---- Screenshot presets: real game states, frozen for the camera. ----
 if (shot === 'tide') {
-  // Cover: tide just turned, causeway drowning under the cart, decision card.
-  st.t = 12.4; st.tidePhase = 0.015; st.player = { x: 20.5, y: 30.5, mode: 'cart', moving: false };
-  st.cam = { x: 23.2, y: 28.4 }; st.decision = true; st.cargo = 3; refreshRoute();
+  // Cover: tide just turned, low causeway drowning under the cart, a rival
+  // racing the same road ahead, decision strip below.
+  st.t = 12.4; st.tidePhase = 0.059; st.player = { x: 30, y: 34.8, mode: 'cart', moving: false };
+  st.cam = { x: 31.5, y: 33.4 }; st.decision = true; st.cargo = 3; refreshRoute();
+  const vera = st.rivals[0]; vera.from = 13; vera.to = 14; vera.t = 0.79; placeRival(vera);
+  const tomas = st.rivals[1]; tomas.from = 20; tomas.to = 14; tomas.t = 0.62; placeRival(tomas);
   st.toast = '';
-} else if (shot === 'atlas') { st.screen = 'atlas'; st.t = 8; st.tidePhase = 0.02; }
-else if (shot === 'ledger') { st.screen = 'ledger'; st.t = 8; }
+} else if (shot === 'atlas') {
+  st.screen = 'atlas'; st.t = 8; st.tidePhase = 0.059;
+  st.player = { x: 30, y: 34.8, mode: 'cart', moving: false };
+} else if (shot === 'ledger') { st.screen = 'ledger'; st.t = 8; }
 else if (shot === 'end') {
   st.screen = 'end'; st.won = true; st.t = 20; st.delivered = 8; st.score = 1480; st.relics = 5;
-  st.player = { x: 38, y: 32, mode: 'cart', moving: false }; st.cam = { x: 38.5, y: 30.5 }; st.tidePhase = 0.80;
+  st.player = { x: 37, y: 34.5, mode: 'cart', moving: false }; st.cam = { x: 34.5, y: 29.5 }; st.tidePhase = 0.80;
+  // Rivals join the festival spread out, none hiding behind the hero.
+  const spots = [[14, 15, 0.55], [14, 8, 0.45], [3, 9, 0.5], [15, 16, 0.4], [20, 14, 0.35], [6, 12, 0.5]];
+  st.rivals.forEach((r, i) => { r.from = spots[i][0]; r.to = spots[i][1]; r.t = spots[i][2]; placeRival(r); });
 }
 st.tide = tideLevel(st.tidePhase);
 st.tideRising = Math.cos(st.tidePhase * Math.PI * 2) > 0;
@@ -132,8 +160,8 @@ canvas.addEventListener('click', (e) => {
   ensureAudio();
   const r = canvas.getBoundingClientRect();
   const cx = (e.clientX - r.left) * 1280 / r.width, cy = (e.clientY - r.top) * 720 / r.height;
-  if (st.decision && cy > 564 && cy < 690 && cx > 486) {
-    const i = Math.floor((cx - 486) / 262);
+  if (st.decision && cy > 586 && cy < 696 && cx > 460) {
+    const i = Math.floor((cx - 460) / 268);
     if (i >= 0 && i < 3) return chooseDecision(i);
   }
   if (st.screen !== 'play') return;
@@ -195,6 +223,16 @@ function update(dt) {
   st.cam.y += (p.y - st.cam.y) * Math.min(1, dt * 3);
   for (const n of st.npcs) if (n.moving) { n.a += dt * 0.25; n.x += Math.cos(n.a) * dt * 0.7; n.y += Math.sin(n.a) * dt * 0.5; }
   for (const b of st.boats) { b.x += dt * 0.55; if (b.x > W - 4) b.x = 4; b.y += Math.sin(st.t * 0.4 + b.v) * dt * 0.25; }
+  for (const r of st.rivals) {
+    r.t += dt * r.speed;
+    if (r.t >= 1) {
+      r.deliveries++; r.pts += 120 + (r.v * 17) % 50;
+      const next = ADJACENT[r.to].filter(n => n !== r.from);
+      r.from = r.to; r.to = next[(Math.random() * next.length) | 0]; r.t = 0;
+      if (st.screen === 'play') toast(`Rival ${r.name} delivered — ${r.pts} pts. Race on!`);
+    }
+    placeRival(r);
+  }
 }
 function draw() {
   if (st.screen === 'atlas') return drawAtlas(ctx, st);

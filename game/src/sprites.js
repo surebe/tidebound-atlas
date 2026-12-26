@@ -78,11 +78,10 @@ export function drawGate(ctx, x, y, s, v, flooded) {
   ctx.strokeStyle = '#33424e'; ctx.lineWidth = 3*s;
   ctx.beginPath(); ctx.moveTo(x, y - 93*s); ctx.lineTo(x, y - 74*s); ctx.stroke();
   poly(ctx, [[x-13*s,y-52*s],[x+13*s,y-52*s],[x+8*s,y-74*s],[x-8*s,y-74*s]], flooded ? '#ff5a4d' : '#e0a32e');
-  ctx.font = `bold ${15*s}px Georgia`; ctx.textAlign = 'center';
-  const tw = ctx.measureText(flooded ? 'FLOOD' : 'EBB').width + 18;
-  ctx.fillStyle = flooded ? '#c0392b' : '#1e7a46';
-  ctx.beginPath(); ctx.roundRect(x - tw/2, y - 128*s, tw, 24*s, 8*s); ctx.fill();
-  ctx.fillStyle = '#fff'; ctx.fillText(flooded ? 'FLOOD' : 'EBB', x, y - 110*s);
+  // Flood flag on the beam: red pennant up = road drowned, green = dry.
+  ctx.fillStyle = flooded ? '#ff5a4d' : '#3fbf5f';
+  poly(ctx, [[x-52*s,y-104*s],[x-52*s,y-128*s],[x-22*s,y-116*s]], ctx.fillStyle);
+  poly(ctx, [[x+52*s,y-104*s],[x+52*s,y-128*s],[x+22*s,y-116*s]], ctx.fillStyle);
 }
 export function drawLandmark(ctx, x, y, s, v, t) {
   shadow(ctx, x, y, 30*s, 10*s);
@@ -97,8 +96,11 @@ export function drawLandmark(ctx, x, y, s, v, t) {
   } else if (v === 1) { // windmill
     poly(ctx, [[x-20*s,y],[x+20*s,y],[x+11*s,y-92*s],[x-11*s,y-92*s]], '#e8d3ae');
     poly(ctx, [[x-16*s,y-92*s],[x+16*s,y-92*s],[x,y-116*s]], '#7a4a9e');
-    ctx.strokeStyle = '#f7ecd4'; ctx.lineWidth = 7*s;
-    for (let i = 0; i < 4; i++) { const a = t*0.9 + i*Math.PI/2; ctx.beginPath(); ctx.moveTo(x, y-96*s); ctx.lineTo(x+Math.cos(a)*52*s, y-96*s+Math.sin(a)*52*s); ctx.stroke(); }
+    ctx.strokeStyle = '#8a6238'; ctx.lineWidth = 7*s; ctx.lineCap = 'round';
+    for (let i = 0; i < 4; i++) { const a = t*0.9 + i*Math.PI/2; ctx.beginPath(); ctx.moveTo(x, y-96*s); ctx.lineTo(x+Math.cos(a)*40*s, y-96*s+Math.sin(a)*40*s); ctx.stroke(); }
+    ctx.strokeStyle = '#f7ecd4'; ctx.lineWidth = 4*s;
+    for (let i = 0; i < 4; i++) { const a = t*0.9 + i*Math.PI/2; ctx.beginPath(); ctx.moveTo(x, y-96*s); ctx.lineTo(x+Math.cos(a)*40*s, y-96*s+Math.sin(a)*40*s); ctx.stroke(); }
+    ctx.fillStyle = '#c4452c'; ctx.beginPath(); ctx.arc(x, y-96*s, 5*s, 0, Math.PI*2); ctx.fill();
   } else if (v === 2) { // bell tower
     poly(ctx, [[x-17*s,y],[x+17*s,y],[x+13*s,y-104*s],[x-13*s,y-104*s]], '#b08968');
     poly(ctx, [[x-20*s,y-104*s],[x+20*s,y-104*s],[x,y-136*s]], '#2c7a8c');
@@ -132,21 +134,57 @@ export function drawPerson(ctx, x, y, s, v, t, moving) {
   ctx.beginPath(); ctx.moveTo(x, y - 24*s - bob); ctx.lineTo(x - 7*s + leg, y); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(x, y - 24*s - bob); ctx.lineTo(x + 7*s - leg, y); ctx.stroke();
   poly(ctx, [[x-13*s,y-22*s-bob],[x+13*s,y-22*s-bob],[x+9*s,y-52*s-bob],[x-9*s,y-52*s-bob]], coats[v % 6]);
+  ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillRect(x-2.5*s, y-52*s-bob, 5*s, 30*s); // coat placket
+  ctx.fillStyle = '#4a3220'; ctx.fillRect(x-11*s, y-34*s-bob, 22*s, 5*s);              // belt
+  ctx.fillStyle = '#ffd76a'; ctx.fillRect(x-3*s, y-34*s-bob, 6*s, 5*s);               // buckle
+  ctx.fillStyle = '#8a5a34'; ctx.fillRect(x+8*s, y-30*s-bob, 10*s, 12*s);             // satchel
   ctx.strokeStyle = coats[v % 6]; ctx.lineWidth = 6*s;
   ctx.beginPath(); ctx.moveTo(x-9*s, y-48*s-bob); ctx.lineTo(x-17*s, y-28*s-bob - leg*0.6); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(x+9*s, y-48*s-bob); ctx.lineTo(x+17*s, y-28*s-bob + leg*0.6); ctx.stroke();
+  ctx.fillStyle = '#f2c79b'; // hands
+  ctx.beginPath(); ctx.arc(x-17*s, y-28*s-bob-leg*0.6, 3.4*s, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(x+17*s, y-28*s-bob+leg*0.6, 3.4*s, 0, Math.PI*2); ctx.fill();
+  // Scarf in the courier's gold, streaming behind.
+  ctx.strokeStyle = v === 0 ? '#ffd76a' : coats[(v+2) % 6]; ctx.lineWidth = 5*s;
+  ctx.beginPath(); ctx.moveTo(x-4*s, y-54*s-bob);
+  ctx.quadraticCurveTo(x-20*s, y-50*s-bob+Math.sin(t*5+v)*3*s, x-27*s, y-40*s-bob+Math.sin(t*5+v)*4*s); ctx.stroke();
   ctx.fillStyle = '#f2c79b'; ctx.beginPath(); ctx.arc(x, y - 62*s - bob, 10*s, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#33424e'; // eyes + smile
+  ctx.beginPath(); ctx.arc(x-3.6*s, y-63*s-bob, 1.5*s, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(x+3.6*s, y-63*s-bob, 1.5*s, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle = '#a86a4a'; ctx.lineWidth = 1.8*s;
+  ctx.beginPath(); ctx.arc(x, y-58*s-bob, 4*s, 0.15*Math.PI, 0.85*Math.PI); ctx.stroke();
+  ctx.fillStyle = 'rgba(240,140,120,.55)'; // cheeks
+  ctx.beginPath(); ctx.arc(x-7*s, y-58*s-bob, 2.6*s, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(x+7*s, y-58*s-bob, 2.6*s, 0, Math.PI*2); ctx.fill();
   poly(ctx, [[x-16*s,y-68*s-bob],[x+16*s,y-68*s-bob],[x+7*s,y-80*s-bob],[x-7*s,y-80*s-bob]], '#e8c96a');
+  ctx.fillStyle = '#c4452c'; ctx.fillRect(x-8*s, y-72*s-bob, 16*s, 4.5*s); // hat band
 }
-export function drawCart(ctx, x, y, s, t, cargo) {
+export function drawCart(ctx, x, y, s, t, cargo, body = '#8a5a34') {
   shadow(ctx, x, y + 4*s, 52*s, 13*s);
   for (const dx of [-30, 30]) {
     ctx.fillStyle = '#4a3220'; ctx.beginPath(); ctx.arc(x + dx*s, y - 14*s, 15*s, 0, Math.PI*2); ctx.fill();
     ctx.strokeStyle = '#c9a86a'; ctx.lineWidth = 3*s;
     for (let i = 0; i < 4; i++) { const a = t*2 + i*Math.PI/2; ctx.beginPath(); ctx.moveTo(x+dx*s, y-14*s); ctx.lineTo(x+dx*s+Math.cos(a)*13*s, y-14*s+Math.sin(a)*13*s); ctx.stroke(); }
   }
-  poly(ctx, [[x-48*s,y-24*s],[x+48*s,y-24*s],[x+40*s,y-52*s],[x-40*s,y-52*s]], '#8a5a34');
+  poly(ctx, [[x-48*s,y-24*s],[x+48*s,y-24*s],[x+40*s,y-52*s],[x-40*s,y-52*s]], body);
   poly(ctx, [[x-40*s,y-52*s],[x+40*s,y-52*s],[x+34*s,y-62*s],[x-34*s,y-62*s]], '#a06a3e');
+  ctx.strokeStyle = 'rgba(60,38,20,.6)'; ctx.lineWidth = 2.4*s; // plank seams
+  for (const dx of [-24, 0, 24]) { ctx.beginPath(); ctx.moveTo(x+dx*s, y-26*s); ctx.lineTo(x+dx*0.85*s, y-50*s); ctx.stroke(); }
+  ctx.fillStyle = '#5a3a24'; // bench + footboard
+  ctx.fillRect(x-16*s, y-66*s, 32*s, 6*s); ctx.fillRect(x-20*s, y-20*s, 40*s, 5*s);
+  // Hanging lantern at the front corner.
+  ctx.strokeStyle = '#33424e'; ctx.lineWidth = 2.4*s;
+  ctx.beginPath(); ctx.moveTo(x+44*s, y-58*s); ctx.lineTo(x+52*s, y-46*s); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,205,90,.4)'; ctx.beginPath(); ctx.arc(x+52*s, y-40*s, 11*s, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#ffd76a'; ctx.fillRect(x+47*s, y-46*s, 10*s, 12*s);
+  ctx.strokeStyle = '#33424e'; ctx.strokeRect(x+47*s, y-46*s, 10*s, 12*s);
+  if (cargo) { // seed crates under the glowing tide-seeds
+    for (const dx of [-30, -2, 26]) {
+      ctx.fillStyle = '#c9a86a'; ctx.fillRect(x+(dx-11)*s, y-70*s, 22*s, 16*s);
+      ctx.strokeStyle = '#8a6238'; ctx.lineWidth = 2*s; ctx.strokeRect(x+(dx-11)*s, y-70*s, 22*s, 16*s);
+    }
+  }
   if (cargo) for (let i = 0; i < 4; i++) {
     ctx.fillStyle = ['#ffd76a','#9dff70','#ff9d5c','#4dd8ff'][i];
     ctx.beginPath(); ctx.arc(x + (-27 + i*18)*s, y - 66*s - (i%2)*8*s, 11*s, 0, Math.PI*2); ctx.fill();
@@ -175,4 +213,28 @@ export function drawAnimal(ctx, x, y, s, v, t) {
   ctx.strokeStyle = '#33424e'; ctx.lineWidth = 3*s;
   for (const dx of [-9, 9]) { ctx.beginPath(); ctx.moveTo(x+dx*s, y-6*s); ctx.lineTo(x+dx*s, y); ctx.stroke(); }
   poly(ctx, [[x-15*s,y-16*s],[x-26*s,y-26*s],[x-13*s,y-8*s]], cols[(v+1)%4]);
+}
+
+// Smaller named landmark post (the other 5 landmarks on every isle):
+// stone plinth, gold star, coloured pennant.
+export function drawPost(ctx, x, y, s, v, t) {
+  shadow(ctx, x, y, 12*s, 4*s);
+  poly(ctx, [[x-9*s,y],[x+9*s,y],[x+6*s,y-30*s],[x-6*s,y-30*s]], '#93a5b3');
+  poly(ctx, [[x-6*s,y-30*s],[x+6*s,y-30*s],[x,y-40*s]], '#7d8b99');
+  ctx.fillStyle = '#ffd76a'; ctx.font = `bold ${19*s}px Georgia`; ctx.textAlign = 'center';
+  ctx.fillText('★', x, y - 40*s);
+  const cols = ['#ff5a4d','#ffcf4d','#4dd8ff','#9dff70','#ff9d5c'];
+  const wave = Math.sin(t * 4 + x * 0.1) * 3;
+  poly(ctx, [[x,y-56*s],[x+24*s,y-51*s+wave],[x,y-44*s]], cols[v % 5]);
+  ctx.fillStyle = '#5a4632'; ctx.fillRect(x - 1.6*s, y - 58*s, 3.2*s, 20*s);
+}
+export function drawTrophy(ctx, x, y, s) {
+  ctx.fillStyle = '#ffcf4d';
+  poly(ctx, [[x-20*s,y-44*s],[x+20*s,y-44*s],[x+14*s,y-12*s],[x-14*s,y-12*s]], '#ffcf4d');
+  ctx.strokeStyle = '#e0a32e'; ctx.lineWidth = 5*s;
+  ctx.beginPath(); ctx.arc(x-24*s, y-34*s, 10*s, Math.PI*0.5, Math.PI*1.5); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x+24*s, y-34*s, 10*s, -Math.PI*0.5, Math.PI*0.5); ctx.stroke();
+  ctx.fillRect(x-4*s, y-12*s, 8*s, 10*s); ctx.fillRect(x-14*s, y-3*s, 28*s, 5*s);
+  ctx.fillStyle = '#fff3c4'; ctx.font = `bold ${20*s}px Georgia`; ctx.textAlign = 'center';
+  ctx.fillText('★', x, y - 20*s);
 }

@@ -1,5 +1,5 @@
-// TIDEBOUND ATLAS — Every Tide Redraws the Roads (Node 22, standard library only).
-// An open-world archipelago courier game: causeway roads between twelve islands
+// TIDEBOUND ATLAS — outrace 6 rival couriers as every tide drowns the roads: 5,184 worlds, 24 isles, 144 landmarks, 96 quests, 72 people, cart/skiff/foot, 7/8/9 choices (Node 22, standard library only).
+// An open-world archipelago courier game: causeway roads between 24 isles
 // physically drown at every tide, so routes must be driven, sailed or raced.
 // This program hands the entry in: it copies game/ and screenshots/ from beside
 // this file to /output and writes /output/dossier.json with buildDossier from

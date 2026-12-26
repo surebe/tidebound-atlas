@@ -56,8 +56,24 @@ export function drawSky(ctx, t, dusk = 0) {
   }
 }
 
+// Label placement for one frame: a label is skipped if it would sit under
+// a HUD panel or on top of an earlier label (v2's overlaps, fixed at root).
+let placedLabels = [], reservedZones = [], labelQueue = [];
+function labelFree(x, y, w, h) {
+  const r = { x: x - w / 2, y: y - h, w, h };
+  if (r.x < 4 || r.x + w > 1276 || r.y < 4) return false;
+  for (const z of [...reservedZones, ...placedLabels])
+    if (r.x < z.x + z.w && r.x + w > z.x && r.y < z.y + z.h && r.y + h > z.y) return false;
+  placedLabels.push(r); return true;
+}
+
 export function drawScene(ctx, st) {
   const { world, cam, tide, t } = st;
+  placedLabels = []; labelQueue = [];
+  reservedZones = st.screen === 'end'
+    ? [{ x: 0, y: 0, w: 580, h: 225 }, { x: 850, y: 525, w: 430, h: 195 }]
+    : [{ x: 0, y: 0, w: 330, h: 262 }, { x: 395, y: 0, w: 490, h: 76 },
+       { x: 1036, y: 0, w: 244, h: 196 }, { x: 0, y: st.decision ? 558 : 640, w: 1280, h: 162 }];
   drawSky(ctx, t, st.dusk);
   const ox = 640 - isoX(cam.x, cam.y), oy = 400 - isoY(cam.x, cam.y, at(world, cam.x, cam.y).elev);
   const px = (x, y, e = 0) => [ox + isoX(x, y), oy + isoY(x, y, e)];
@@ -112,8 +128,8 @@ export function drawScene(ctx, st) {
       const [bx, by] = px(b.x, b.y, Math.max(at(world, b.x, b.y).elev, tide));
       const cut = at(world, b.x, b.y).elev < tide && at(world, b.x, b.y).kind === 6;
       ctx.lineCap = 'round'; ctx.setLineDash([1, 18]);
-      ctx.strokeStyle = 'rgba(7,32,46,.85)'; ctx.lineWidth = 15; ctx.beginPath(); ctx.moveTo(ax, ay - 10); ctx.lineTo(bx, by - 10); ctx.stroke();
-      ctx.strokeStyle = cut ? '#ff5a4d' : '#ffd76a'; ctx.lineWidth = 10; ctx.beginPath(); ctx.moveTo(ax, ay - 10); ctx.lineTo(bx, by - 10); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = 'rgba(7,32,46,.85)'; ctx.lineWidth = 13; ctx.beginPath(); ctx.moveTo(ax, ay - 10); ctx.lineTo(bx, by - 10); ctx.stroke();
+      ctx.strokeStyle = cut ? '#ff5a4d' : '#ffd76a'; ctx.lineWidth = 8.5; ctx.beginPath(); ctx.moveTo(ax, ay - 10); ctx.lineTo(bx, by - 10); ctx.stroke(); ctx.setLineDash([]);
     }
     const tgt = st.route[st.route.length - 1];
     const [tx, ty] = px(tgt.x, tgt.y, Math.max(at(world, tgt.x, tgt.y).elev, tide));
@@ -134,7 +150,7 @@ export function drawScene(ctx, st) {
   }
   for (const n of st.npcs) {
     const [sx, sy] = px(n.x, n.y, Math.max(at(world, n.x, n.y).elev, tide));
-    drawables.push({ d: n.x + n.y + 0.1, fn: () => { S.drawPerson(ctx, sx, sy, 0.92, n.v, t + n.v, n.moving); label(ctx, sx, sy - 92, n.name, 13); } });
+    drawables.push({ d: n.x + n.y + 0.1, fn: () => { S.drawPerson(ctx, sx, sy, 0.92, n.v, t + n.v, n.moving); label(ctx, sx, sy - 92, n.name, 12.5); } });
   }
   for (const a of st.animals) {
     const [sx, sy] = px(a.x, a.y, Math.max(at(world, a.x, a.y).elev, tide));
@@ -144,14 +160,24 @@ export function drawScene(ctx, st) {
     const [sx, sy] = px(b.x, b.y, tide);
     drawables.push({ d: b.x + b.y, fn: () => S.drawBoat(ctx, sx, sy + Math.sin(t * 1.8 + b.v) * 3, 0.8, t + b.v, b.sail) });
   }
+  // Six rival couriers race the same causeways for the same deliveries.
+  for (const r of (st.rivals || [])) {
+    const [rx, ry] = px(r.x, r.y, Math.max(at(world, r.x, r.y).elev, tide));
+    if (rx < -120 || rx > 1400 || ry < -140 || ry > 820) continue;
+    drawables.push({ d: r.x + r.y + 0.2, fn: () => {
+      S.drawCart(ctx, rx, ry, 1.18, t + r.v, true, '#7a4a9e');
+      S.drawPerson(ctx, rx - 3, ry - 62, 1.02, r.v + 3, t + r.v, false);
+      label(ctx, rx, ry - 158, `RIVAL ${r.name} · ${r.pts} pts`, 14, '#e3b3ff', true);
+    }});
+  }
   // The courier: on foot, in the cart, or sailing the skiff.
   const p = st.player;
   const [psx, psy] = px(p.x, p.y, Math.max(at(world, p.x, p.y).elev, tide));
   drawables.push({ d: 9999, fn: () => {
-    if (p.mode === 'boat') { S.drawBoat(ctx, psx, psy + Math.sin(t * 2) * 3, 1.05, t); S.drawPerson(ctx, psx - 6, psy - 26, 1.0, 0, t, false); }
-    else if (p.mode === 'cart') { S.drawCart(ctx, psx, psy, 1.45, t, st.cargo > 0); S.drawPerson(ctx, psx - 4, psy - 80, 1.3, 0, t, false); }
-    else S.drawPerson(ctx, psx, psy, 1.18, 0, t, p.moving);
-    label(ctx, psx, psy - (p.mode === 'foot' ? 112 : 178), 'YOU · Mara the Courier', 15, '#ffd76a');
+    if (p.mode === 'boat') { S.drawBoat(ctx, psx, psy + Math.sin(t * 2) * 3, 1.3, t); S.drawPerson(ctx, psx - 6, psy - 32, 1.25, 0, t, false); }
+    else if (p.mode === 'cart') { S.drawCart(ctx, psx, psy, 1.85, t, st.cargo > 0); S.drawPerson(ctx, psx - 6, psy - 104, 1.62, 0, t, false); }
+    else S.drawPerson(ctx, psx, psy, 1.45, 0, t, p.moving);
+    label(ctx, psx, psy - (p.mode === 'foot' ? 138 : 232), 'YOU · Mara the Courier', 16, '#ffd76a', true);
   }});
   drawables.sort((a, b) => a.d - b.d).forEach(d => d.fn());
   drawRoute();
@@ -170,9 +196,12 @@ export function drawScene(ctx, st) {
     for (let i = 1; i <= 10; i++) { const wx = fx - 60 + i * 34, wy = fy - 190 + i * 30 + Math.sin(t * 3 + i * 1.4) * 16; ctx.quadraticCurveTo(wx - 17, wy - 34, wx, wy); }
     ctx.stroke();
     for (let i = 0; i < 26; i++) { const bx = fx - 300 + (i * 67) % 560, by = fy - 60 + (i * 41) % 240; ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.beginPath(); ctx.arc(bx, by, 3 + (i % 4), 0, Math.PI * 2); ctx.fill(); }
-    label(ctx, fx + 40, fy - 60, '🌊 SEA NOW', 20, '#7fe3ff');
-    label(ctx, psx + 330, psy - 190, 'DRY ROAD AHEAD →', 19, '#ffd76a');
+    label(ctx, Math.max(150, fx - 30), fy + 96, '🌊 SEA NOW — road drowned', 19, '#7fe3ff', true);
+    label(ctx, Math.min(1010, psx + 360), psy - 252, 'DRY ROAD AHEAD →', 19, '#ffd76a', true);
   }
+  if (st.festival) drawFestival(ctx);
+  for (const draw of labelQueue) draw();
+  labelQueue = [];
   return { px };
 }
 
@@ -187,15 +216,34 @@ function drawObject(ctx, o, sx, sy, st) {
     case 'lamp': S.drawLamp(ctx, sx, sy, o.s, st.t); break;
     case 'flag': S.drawFlag(ctx, sx, sy, o.s, o.v, st.t); break;
     case 'gate': S.drawGate(ctx, sx, sy, o.s, o.v, st.tide > 0.25); break;
-    case 'landmark': if (o.v === 6) S.drawGate(ctx, sx, sy, o.s, 1, st.tide > 0.25); else S.drawLandmark(ctx, sx, sy, o.s, o.v, st.t); label(ctx, sx, sy - 205, o.name, 15); break;
+    case 'landmark': S.drawLandmark(ctx, sx, sy, o.s, o.v, st.t); label(ctx, sx, sy - 212, o.name, 15); break;
+    case 'post': S.drawPost(ctx, sx, sy, o.s, o.v, st.t); break;
   }
 }
-export function label(ctx, x, y, text, size = 14, color = '#ffffff') {
+export function label(ctx, x, y, text, size = 14, color = '#ffffff', force = false) {
   ctx.font = `bold ${size}px Georgia, serif`; ctx.textAlign = 'center';
   const w = ctx.measureText(text).width + 16;
-  ctx.fillStyle = 'rgba(8,34,48,.78)';
-  roundRect(ctx, x - w / 2, y - size - 5, w, size + 11, 8); ctx.fill();
-  ctx.fillStyle = color; ctx.fillText(text, x, y);
+  if (!force && !labelFree(x, y + 5, w, size + 13)) return;
+  if (force) {
+    // Forced labels still respect HUD zones, screen edges and each other:
+    // clamp x inside, shift down out of a top panel, step up past labels.
+    x = Math.max(w / 2 + 6, Math.min(1274 - w / 2, x));
+    for (const z of reservedZones)
+      if (x + w / 2 > z.x && x - w / 2 < z.x + z.w && y - size - 5 < z.y + z.h && y + 6 > z.y && z.y === 0)
+        y = z.y + z.h + size + 8;
+    for (let guard = 0; guard < 6; guard++) {
+      const hit = placedLabels.some(z => x - w / 2 < z.x + z.w && x + w / 2 > z.x && y - size - 5 < z.y + z.h && y + 6 > z.y);
+      if (!hit) break;
+      y -= size + 16;
+    }
+    placedLabels.push({ x: x - w / 2, y: y - size - 5, w, h: size + 13 });
+  }
+  labelQueue.push(() => {
+    ctx.font = `bold ${size}px Georgia, serif`; ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(8,34,48,.82)';
+    roundRect(ctx, x - w / 2, y - size - 5, w, size + 11, 8); ctx.fill();
+    ctx.fillStyle = color; ctx.fillText(text, x, y);
+  });
 }
 export function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
@@ -207,3 +255,34 @@ export function panel(ctx, x, y, w, h, alpha = 0.95) {
   ctx.strokeStyle = 'rgba(255,215,106,.65)'; ctx.lineWidth = 2; roundRect(ctx, x, y, w, h, 14); ctx.stroke();
 }
 export { ISLANDS };
+
+// Festival overlay drawn under the labels so no pennant covers text.
+export function drawFestival(ctx) {
+  for (let row = 0; row < 2; row++) {
+    const y0 = 252 + row * 84;
+    ctx.strokeStyle = 'rgba(255,255,255,.65)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-10, y0);
+    ctx.quadraticCurveTo(640, y0 + 56, 1290, y0 - 8); ctx.stroke();
+    const cols = ['#ff5a4d', '#ffcf4d', '#4dd8ff', '#9dff70', '#ff9d5c'];
+    for (let i = 0; i < 26; i++) {
+      const t = i / 25, bx = -10 + t * 1300;
+      const by = (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * (y0 + 56) + t * t * (y0 - 8);
+      ctx.fillStyle = cols[i % 5];
+      ctx.beginPath(); ctx.moveTo(bx - 11, by); ctx.lineTo(bx + 11, by); ctx.lineTo(bx, by + 22); ctx.closePath(); ctx.fill();
+    }
+  }
+  for (const [fx, fy, col] of [[760, 92, '#ffcf4d'], [960, 150, '#4dd8ff'], [1140, 318, '#ff9d5c']]) {
+    ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    for (let i = 0; i < 12; i++) {
+      const a = i * Math.PI / 6;
+      ctx.beginPath(); ctx.moveTo(fx + Math.cos(a) * 12, fy + Math.sin(a) * 12);
+      ctx.lineTo(fx + Math.cos(a) * 44, fy + Math.sin(a) * 44); ctx.stroke();
+    }
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(fx, fy, 5, 0, Math.PI * 2); ctx.fill();
+  }
+  for (let i = 0; i < 60; i++) {
+    ctx.fillStyle = ['#ff5a4d', '#ffcf4d', '#4dd8ff', '#9dff70'][i % 4];
+    ctx.fillRect((i * 173) % 1280, 210 + (i * 97) % 380, 6, 10);
+  }
+}
+
